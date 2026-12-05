@@ -314,7 +314,7 @@ func pick(min_f: float, max_f: float, need_wall_n: bool = false) -> Vector2i:
 			continue
 		var x := i % w
 		var y := i / w
-		if need_wall_n and not (at(x, y - 1) == WALL and at(x, y - 2) == WALL):
+		if need_wall_n and not (at(x, y - 1) == WALL and at(x, y - 2) == WALL and not _has_obj(x, y - 1)):
 			continue
 		cands.append(Vector2i(x, y))
 	if cands.is_empty():
@@ -329,7 +329,19 @@ func pick(min_f: float, max_f: float, need_wall_n: bool = false) -> Vector2i:
 
 ## Doors and phones sit in the wall above a floor tile (you use them from the floor tile).
 func _wall_obj(k: String, p: Vector2i, extra: Dictionary) -> void:
-	if at(p.x, p.y - 1) == WALL and p.y - 1 > 0:
+	if not (at(p.x, p.y - 1) == WALL and p.y - 1 > 0):
+		# find any reachable floor tile with a wall above it
+		if pick_dist.size() != w * h:
+			pick(0.0, 1.0)
+		var cands := []
+		for i in w * h:
+			var x := i % w
+			var y := i / w
+			if pick_dist[i] > 3 and g[i] == FLOOR and not taken.has(i) and y > 1 and at(x, y - 1) == WALL and not _has_obj(x, y - 1):
+				cands.append(Vector2i(x, y))
+		if not cands.is_empty():
+			p = cands[r.randi() % cands.size()]
+	if at(p.x, p.y - 1) == WALL and p.y - 1 > 0 and not _has_obj(p.x, p.y - 1):
 		obj(k, p.x, p.y - 1, extra)
 		taken[p.y * w + p.x] = true
 	else:
@@ -338,6 +350,13 @@ func _wall_obj(k: String, p: Vector2i, extra: Dictionary) -> void:
 		var o := obj(k, p.x, p.y, extra)
 		o.free_standing = true
 		pick_dist = PackedInt32Array()
+
+
+func _has_obj(x: int, y: int) -> bool:
+	for o in objs:
+		if int(o.x) == x and int(o.y) == y:
+			return true
+	return false
 
 
 ## Things every normal level gets: exits, mimic doors, phone, crates, items, tape, contract bits.

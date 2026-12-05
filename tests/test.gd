@@ -36,7 +36,10 @@ func _ready() -> void:
 func _gen_tests() -> void:
 	var t0 := Time.get_ticks_msec()
 	for li in G.LEVELS.size():
-		for s in [1, 2, 3, 77, 4242]:
+		var seeds := [1, 2, 3, 77, 4242]
+		if OS.get_cmdline_user_args().has("--many"):
+			seeds = range(100, 140)
+		for s in seeds:
 			var g := GenScript.new()
 			var d := g.make(li, s, {"tape": 0, "blackbox": true, "rescue": true})
 			var w: int = d.w

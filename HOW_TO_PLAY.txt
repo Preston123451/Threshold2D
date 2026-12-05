@@ -1,0 +1,54 @@
+THRESHOLD - a top-down Backrooms survival horror game
+=====================================================
+
+Threshold Recovery Corp. (TRC) is hiring. You get a bodycam, a flashlight and a pager.
+They send you into the Backrooms. Get footage. Get out. Get paid.
+
+THE LOOP
+  1. At the TRC Field Office, take a CONTRACT, buy supplies at the SUPPLY TERMINAL,
+     and put them in your PACK.
+  2. DEPLOY. You start in Level 0.
+  3. Find an EXIT DOOR to go one level deeper. Every level pays more.
+     Careful: a door whose EXIT sign pulses like a heartbeat is a Door Mimic.
+  4. FILM every entity you meet (hold right-click or Q). Footage is what TRC pays for.
+  5. When you've had enough, answer a ringing PAYPHONE and survive until extraction.
+     If you die, you lose your pack and TRC only pays 30% for your bodycam.
+  6. Spend your pay on gear upgrades, climb the ranks, and go deeper.
+
+  At the very bottom is Level !, and past it, THE THRESHOLD. At the end of the causeway
+  is the Door. What you do there is up to you.
+
+CONTROLS (keyboard + mouse)
+  WASD / arrows     move
+  Shift             sprint (Hounds can hear you)
+  Ctrl or C         sneak (quiet). Keep pushing into a wall while sneaking to noclip through
+  Mouse             aim your flashlight
+  F                 flashlight on/off
+  Right-click / Q   hold to film
+  E                 use: doors, crates, cabinets, phones, chairs, lockers, trade
+  Space             shove
+  1-8               use items
+  Tab / M           map
+  Esc               pause
+
+  Gamepad works too (left stick move, right stick aim, A use, B shove, X film, Y light,
+  LB sprint, RB sneak). Phones and tablets get on-screen controls.
+
+SURVIVAL TIPS
+  - Sanity drains in the dark and near entities. Light, chairs, Almond Water and Calm
+    Pills bring it back. Low sanity makes you see and hear things.
+  - Stalkers only move when you can't see them. Keep them in your light.
+  - Smilers hate your flashlight. Never let your battery die near one.
+  - Hounds are blind. Walk, don't run, and stay out of the water.
+  - The Hall Monitor's flashlight means trouble. Hide in a locker.
+  - Specimens are drawn to light. Turn yours off.
+  - Watch a crate for a second before you open it.
+  - The Poolrooms are safe. Some say there's something under the Grand Natatorium.
+
+MODES
+  Career            the main game, Level 0 down to THE THRESHOLD
+  Night Shift       endless random levels (unlocks at the Poolrooms)
+  Daily Deployment  same levels for everyone today (unlocks after your first extraction)
+
+Your progress saves automatically. If you quit in the middle of a deployment you'll
+resume at the start of that level.

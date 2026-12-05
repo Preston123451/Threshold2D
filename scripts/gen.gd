@@ -63,6 +63,8 @@ func make(level: int, seed_v: int, ex: Dictionary = {}) -> Dictionary:
 		"run": _run()
 		"threshold": _threshold()
 		"home": _home()
+		"lightsout": _lightsout()
+		"kitty": _kitty()
 	var special: bool = ["run", "threshold", "home", "drained"].has(str(L.gen))
 	if not special:
 		_border()
@@ -368,8 +370,11 @@ func _common(L: Dictionary) -> void:
 	for i in n_real:
 		var p := pick(0.6, 1.0, true)
 		_wall_obj("exit", p, {"mimic": false})
+	if lvl >= 1 and lvl <= 8 and r.randf() < 0.14:
+		var p := pick(0.3, 1.0, true)
+		_wall_obj("exit", p, {"mimic": false, "kitty": true})
 	var n_mimic := 0
-	if lvl >= 1:
+	if lvl >= 1 and lvl != G.L_KITTY:
 		n_mimic = 1 + (1 if r.randf() < 0.25 + lvl * 0.04 else 0)
 	if G.diff() == 2:
 		n_mimic += 1
@@ -381,7 +386,7 @@ func _common(L: Dictionary) -> void:
 		_wall_obj("phone", p, {})
 	# crates
 	var n_crates := 7 + r.randi_range(0, 5)
-	var n_cm := int(ents.get("crate_mimic", 0)) + (1 if lvl >= 3 and r.randf() < 0.5 else 0)
+	var n_cm := int(ents.get("crate_mimic", 0)) + (1 if lvl >= 3 and lvl <= 9 and r.randf() < 0.5 else 0)
 	for i in n_crates + n_cm:
 		var p := pick(0.08, 1.0)
 		obj("crate", p.x, p.y, {"mimic": i >= n_crates, "open": false})
@@ -1172,3 +1177,62 @@ func _home() -> void:
 	spawn = Vector2i(7, 5)
 	for p in [Vector2i(7, 6), Vector2i(23, 7), Vector2i(7, 17), Vector2i(20, 18)]:
 		fixtures.append({"x": p.x, "y": p.y, "on": r.randf() < 0.5})
+
+
+# ================================================================== secret: lights out
+func _lightsout() -> void:
+	_rooms_base()
+	for i in 40:
+		drect(r.randi_range(1, w - 4), r.randi_range(1, h - 4), r.randi_range(1, 3), r.randi_range(1, 3), 1)
+	spawn = Vector2i(w / 2, h / 2)
+	rect(spawn.x - 1, spawn.y - 1, 3, 3, FLOOR)
+	for i in 6:
+		var p := Vector2i(r.randi_range(3, w - 4), r.randi_range(3, h - 4))
+		if at(p.x, p.y) == FLOOR:
+			obj("item", p.x, p.y, {"id": "battery"})
+
+
+func _rooms_base() -> void:
+	rect(0, 0, w, h, FLOOR)
+	var cs := 6
+	for cy in range(0, h / cs + 1):
+		for cx in range(0, w / cs + 1):
+			if r.randf() < 0.66:
+				_seg(cx * cs, cy * cs, cs, true)
+			if r.randf() < 0.66:
+				_seg(cx * cs, cy * cs, cs, false)
+
+
+# ================================================================== secret: level 974
+func _kitty() -> void:
+	rect(0, 0, w, h, WALL)
+	for i in 9:
+		var x := r.randi_range(2, w - 16)
+		var y := r.randi_range(2, h - 13)
+		rect(x, y, r.randi_range(8, 14), r.randi_range(6, 11), FLOOR)
+	for i in 14:
+		var a := Vector2i(r.randi_range(3, w - 4), r.randi_range(3, h - 4))
+		var b := Vector2i(r.randi_range(3, w - 4), r.randi_range(3, h - 4))
+		rect(mini(a.x, b.x), a.y, absi(a.x - b.x) + 1, 2, FLOOR)
+		rect(b.x, mini(a.y, b.y), 2, absi(a.y - b.y) + 1, FLOOR)
+	for i in 60:
+		drect(r.randi_range(1, w - 3), r.randi_range(1, h - 3), 2, 2, 4)
+	for i in 10:
+		var x := r.randi_range(2, w - 4)
+		var y := r.randi_range(2, h - 4)
+		if free_rect(x, y, 2, 2):
+			prop("catbed", x, y, 2, 2, LOW)
+	for i in 8:
+		var x := r.randi_range(2, w - 3)
+		var y := r.randi_range(2, h - 3)
+		if at(x, y) == FLOOR:
+			obj("item", x, y, {"id": "almond"})
+	spawn = Vector2i(2, 2)
+	for y in range(1, h - 1):
+		for x in range(1, w - 1):
+			if at(x, y) == FLOOR:
+				spawn = Vector2i(x, y)
+				break
+		if at(spawn.x, spawn.y) == FLOOR and spawn != Vector2i(2, 2):
+			break
+	_fixture_grid(5, 2, 0.0)

@@ -178,6 +178,22 @@ func _play_tests() -> void:
 		ok(play.lvl.w > 0, "level %s runs" % G.LEVELS[li].key)
 		print("level %-8s build %4d ms   frame %.1f ms   ents %d" % [G.LEVELS[li].key, build_ms, frame_ms, play.ents.size()])
 		G.run.hp = 100.0
+	# secret levels: a kitty door takes you to Level 974, and its exit takes you on to where you were going
+	play.start_level(2)
+	await _frames(2)
+	play.take_exit({"k": "exit", "mimic": false, "kitty": true, "x": 1, "y": 1})
+	await _frames(70)
+	ok(play.level_i == G.L_KITTY, "kitty door goes to Level 974")
+	ok(play.ents.filter(func(e): return e.kind == "kitten").size() > 0, "kittens in Level 974")
+	play.take_exit({"k": "exit", "mimic": false, "x": 1, "y": 1})
+	await _frames(70)
+	ok(play.level_i == 3, "Level 974's exit goes on to Level 3 (now %d)" % play.level_i)
+	G.run.return_to = 5
+	play.start_level(G.L_DARK)
+	await _frames(2)
+	play.take_exit({"k": "exit", "mimic": false, "x": 1, "y": 1})
+	await _frames(70)
+	ok(play.level_i == 5, "Lights Out returns you to the level you were headed for")
 	# exits move you on
 	play.start_level(0)
 	await _frames(2)

@@ -79,6 +79,10 @@ const STY := {
 		"face": ["block", "5a1a16"], "top": "1a0606", "water": "3a1010"},
 	"threshold": {"f": {0: ["stone", "c0a088"], 2: ["stone", "d8bca0"], 4: ["stone", "b08878"]},
 		"face": ["stone", "c8a890"], "top": "8a6a60", "water": "4a3050"},
+	"lightsout": {"f": {0: ["carpet", "3a3a36"], 1: ["carpet", "2a2a26"]},
+		"face": ["panel", "5a5a56"], "top": "141414", "water": "2a2a30"},
+	"kitty": {"f": {0: ["carpet", "e8b8d0"], 4: ["carpet", "d0a0e0"]},
+		"face": ["home", "f0c8dc"], "top": "8a5a7a", "water": "a0d0f0"},
 	"home": {"f": {0: ["wood", "5a4030"], 2: ["tile", "a8a8a0"], 4: ["carpet", "5a5a70"], 6: ["carpet", "4a5060"]},
 		"face": ["home", "8a8a9a"], "top": "202028", "water": "4a5060"},
 }
@@ -607,6 +611,9 @@ func _prop(img: Image, p: Dictionary) -> void:
 		"tv":
 			_fr(img, x, y + 2, pw, 8, Color("1a1a1a"))
 			_fr(img, x + 2, y + 3, pw - 4, 6, Color("2a2a3a"))
+		"catbed":
+			_fr(img, x + 2, y + 4, pw - 4, ph - 6, Color("a05a7a"))
+			_fr(img, x + 5, y + 7, pw - 10, ph - 12, Color("f0d0e0"))
 		"tub":
 			_fr(img, x, y, pw, ph, Color("e0e0e0"))
 			_fr(img, x + 3, y + 3, pw - 6, ph - 6, Color("a0c0d0"))
@@ -1124,8 +1131,9 @@ func _draw_glow() -> void:
 				var a := 1.0
 				if o.mimic:
 					a = 0.55 + 0.45 * absf(sin(t * 1.8))
-				glow.draw_rect(Rect2(p + Vector2(2, -6), Vector2(12, 5)), Color(0.1, 0.9, 0.35, a))
-				glow.draw_rect(Rect2(p + Vector2(0, -8), Vector2(16, 9)), Color(0.2, 1.0, 0.4, 0.12 * a))
+				var sc := Color(1.0, 0.45, 0.75) if o.get("kitty", false) else Color(0.1, 0.9, 0.35)
+				glow.draw_rect(Rect2(p + Vector2(2, -6), Vector2(12, 5)), Color(sc.r, sc.g, sc.b, a))
+				glow.draw_rect(Rect2(p + Vector2(0, -8), Vector2(16, 9)), Color(sc.r, sc.g, sc.b, 0.12 * a))
 				Art.text(glow, p + Vector2(8, -2), "EXIT", 5, Color(0.9, 1, 0.9, a), 1, false)
 			"phone":
 				var ring: bool = o.get("ringing", false)

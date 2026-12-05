@@ -201,6 +201,10 @@ func _level_awards(i: int) -> void:
 		G.award("threshold")
 	if i == G.L_DRAINED:
 		G.award("drained")
+	if i == G.L_DARK:
+		G.award("lights_out")
+	if i == G.L_KITTY:
+		G.award("kitty")
 
 
 func _spawn_ents(L: Dictionary, data: Dictionary) -> void:
@@ -307,7 +311,7 @@ func _process(delta: float) -> void:
 	# fear drives the heartbeat and camera static
 	var near := 999.0
 	for e in ents:
-		if e.kind in ["wanderer", "contractor"] or (e.kind == "camera_man" and not player.filming):
+		if e.kind in ["wanderer", "contractor", "kitten"] or (e.kind == "camera_man" and not player.filming):
 			continue
 		near = minf(near, e.position.distance_to(player.position))
 	fear = clampf(1.0 - (near - 30.0) / 170.0, 0.0, 1.0)
@@ -372,7 +376,7 @@ func _sanity(delta: float) -> void:
 	if lit < 0.28:
 		drain += 0.85
 	for e in ents:
-		if e.kind in ["wanderer", "contractor", "camera_man"]:
+		if e.kind in ["wanderer", "contractor", "camera_man", "kitten"]:
 			continue
 		if e.position.distance_to(player.position) < 100.0 and e.alpha > 0.3:
 			drain += 1.2
@@ -386,7 +390,7 @@ func _sanity(delta: float) -> void:
 	if not player.seated.is_empty():
 		regen += 3.0
 	match level_key():
-		"l9":
+		"l9", "kitty":
 			regen += 1.6
 			drain = 0.0
 		"end":
@@ -599,7 +603,7 @@ func _watchers(delta: float) -> void:
 
 func _events(delta: float) -> void:
 	var k := level_key()
-	if ["l9", "end", "run", "home", "drained"].has(k):
+	if ["l9", "end", "run", "home", "drained", "dark", "kitty"].has(k):
 		return
 	event_t -= delta
 	if event_t <= 0.0:
@@ -891,6 +895,11 @@ func noclip(how: String) -> void:
 	if how == "wall":
 		sanity_hit(15.0)
 	G.ui.flash_glitch()
+	if level_i < G.L_POOL and level_i != G.L_DARK and randf() < 0.25:
+		# you don't get to pick where you land
+		G.run.return_to = _next_level()
+		transition(G.L_DARK, "noclip")
+		return
 	transition(_next_level(), "noclip")
 
 
@@ -914,6 +923,11 @@ func take_exit(o: Dictionary) -> void:
 		transition(G.L_RUN, "door")
 		return
 	_rescue_check()
+	if o.get("kitty", false):
+		G.run.return_to = _next_level()
+		Sfx.play("door_open")
+		transition(G.L_KITTY, "door")
+		return
 	Sfx.play("door")
 	transition(_next_level(), "door")
 
@@ -927,6 +941,8 @@ func _rescue_check() -> void:
 
 
 func _next_level() -> int:
+	if (level_i == G.L_DARK or level_i == G.L_KITTY) and G.run.has("return_to"):
+		return int(G.run.return_to)
 	if G.run.mode != "career":
 		var r := RandomNumberGenerator.new()
 		r.seed = int(G.run.seed) + int(G.run.depth) * 101 + 7

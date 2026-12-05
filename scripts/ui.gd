@@ -407,6 +407,7 @@ func _b_settings() -> void:
 	_row("Camera static", "On" if s.static else "Off", "Static that grows near threats.", func(): _cycle("static", [true, false], 1))
 	_row("Camera shake", str(s.shake), "Handheld shake. 0 = off.", func(): _cycle("shake", [0.0, 0.5, 1.0, 2.0, 3.0], 1), true, {"left": func(): _cycle("shake", [0.0, 0.5, 1.0, 2.0, 3.0], -1)})
 	_row("Jumpscares", "On" if s.jumpscares else "Off", "Full-screen jumpscare images (sounds still play).", func(): _cycle("jumpscares", [true, false], 1))
+	_row("Minimap", "On" if s.get("minimap", true) else "Off", "A small map in the corner while you play.", func(): _cycle("minimap", [true, false], 1))
 	_row("Aim", ["Auto", "Mouse", "Movement"][int(s.aim)], "Auto: the mouse aims when you move it; otherwise you aim where you walk.", func(): _cycle("aim", [0, 1, 2], 1))
 	_row("Touch controls", ["Auto", "On", "Off"][int(s.touch)], "On-screen buttons for phones and tablets.", func(): _cycle("touch", [0, 1, 2], 1))
 	_row("Mobile mode", ["Auto", "On", "Off"][int(s.mobile)], "Closer camera and bigger buttons.", func(): _cycle("mobile", [0, 1, 2], 1))
@@ -419,6 +420,9 @@ func _b_pause() -> void:
 	_row("Resume", "", "", func(): close())
 	_row("Map", "", "", func(): go("pause_map"))
 	_row("Controls", "", "", func(): go("pause_controls"))
+	_row("Take a photo", "F12", "Saves a bodycam still (with the overlay burned in).", func():
+		close()
+		take_photo())
 	_row("Settings", "", "", func(): go("pause_settings"))
 	if G.run.get("mode", "") != "home":
 		_row("Save & quit to title", "", "Your deployment is saved at the start of this level.", func():
@@ -462,6 +466,27 @@ func _b_ending() -> void:
 		ending_t = 0.0
 		Sfx.play("rec")
 		go("ending_text", false))
+
+
+var photo_flash := 0.0
+
+
+func take_photo() -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+	var name := "threshold_%s.png" % stamp
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(img.save_png_to_buffer(), name, "image/png")
+		toast("Photo saved to your downloads.", YEL)
+	else:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://photos"))
+		var path := "user://photos/" + name
+		img.save_png(path)
+		toast("Photo saved: " + ProjectSettings.globalize_path(path), YEL)
+	photo_flash = 0.25
+	Sfx.play("shutter")
+	G.award("photo")
 
 
 func open_trade(e: Node) -> void:
@@ -508,6 +533,8 @@ func _input(ev: InputEvent) -> void:
 		if ev.is_action_pressed("pause") or (ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_ESCAPE):
 			open_pause()
 			get_viewport().set_input_as_handled()
+		elif ev.is_action_pressed("photo") and G.mode == "play":
+			take_photo()
 		elif ev.is_action_pressed("map") and G.mode == "play":
 			stack = []
 			go("pause_map", false)
@@ -640,6 +667,7 @@ func _process(delta: float) -> void:
 	t += delta
 	title_t += delta
 	glitch_t = maxf(0.0, glitch_t - delta)
+	photo_flash = maxf(0.0, photo_flash - delta)
 	tape_t += delta
 	debrief_t += delta
 	ending_t += delta
@@ -698,6 +726,8 @@ func _draw() -> void:
 			_d_boot()
 	if fade_a > 0.0:
 		draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, fade_a))
+	if photo_flash > 0.0:
+		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, photo_flash * 3.0))
 	if glitch_t > 0.0:
 		for i in 14:
 			var y := randf() * H
@@ -1121,7 +1151,9 @@ func _hud() -> void:
 	draw_rect(Rect2(bx + 2, by + 2, 22 * bat / 100.0, 6), bc)
 	Art.text(self, Vector2(bx - 5, by + 9), "%d%%" % int(bat), 9, bc, 2)
 	if not pl.flash:
-		Art.text(self, Vector2(W - 20, by + 22), "LIGHT OFF", 8, DIM, 2)
+		Art.text(self, Vector2(W - 104, by + 9), "LIGHT OFF", 8, DIM, 2)
+	if s.get("minimap", true) and G.play.level_i != G.L_END:
+		_minimap(pl)
 	# level
 	var L: Dictionary = G.lv(G.play.level_i)
 	var lname := ("LEVEL %s  " % L.num if str(L.num) != "" else "") + str(L.name).to_upper()
@@ -1225,7 +1257,7 @@ func _hud() -> void:
 		Art.text(self, Vector2(W / 2 + randf_range(-1, 1), H / 2 - 50), G.play.whisper, 12, Color(0.8, 0.7, 0.9, a * 0.8), 1)
 	# first deployments: show the controls for a bit
 	if int(G.data.stats.deploys) <= 2 and G.play.level_i == 0 and float(run.lvl_time) < 45.0 and G.play.title_t <= 0.0 and not pl.filming:
-		_d_controls(Rect2(W - 286, 70, 270, 32 + controls_lines().size() * 13), false)
+		_d_controls(Rect2(W - 286, 116, 270, 32 + controls_lines().size() * 13), false)
 	# title card
 	if G.play.title_t > 0.0:
 		var a: float = clampf(minf(G.play.title_t, 4.5 - G.play.title_t) * 1.5, 0.0, 1.0)
@@ -1243,6 +1275,65 @@ func _hud() -> void:
 			draw_rect(Rect2(randf() * W, randf() * H, 2, 1), Color(1, 1, 1, randf() * a))
 		Art.text(self, Vector2(W / 2, H / 2), "SIGNAL LOST", 26, Color(1, 1, 1, a), 1, true, true)
 	_touch_hud()
+
+
+var mm_img: Image
+var mm_tex: ImageTexture
+var mm_t := 0
+
+
+func _minimap(pl: Node2D) -> void:
+	var lv: Node2D = G.play.lvl
+	const MW := 40
+	const MH := 30
+	if mm_img == null:
+		mm_img = Image.create(MW, MH, false, Image.FORMAT_RGBA8)
+		mm_tex = ImageTexture.create_from_image(mm_img)
+	mm_t += 1
+	if mm_t % 6 == 0:
+		var c: Vector2i = lv.tile_of(pl.position)
+		mm_img.fill(Color(0, 0, 0, 0.45))
+		for j in MH:
+			for i in MW:
+				var x := c.x - MW / 2 + i
+				var y := c.y - MH / 2 + j
+				if x < 0 or y < 0 or x >= lv.w or y >= lv.h:
+					continue
+				var k: int = y * lv.w + x
+				if lv.explored[k] == 0:
+					continue
+				var v: int = lv.grid[k]
+				var col := Color(0.75, 0.7, 0.45, 0.75)
+				if v == 1 or v == 3:
+					col = Color(0.25, 0.22, 0.12, 0.9)
+				elif v == 4 or v == 8:
+					col = Color(0.3, 0.5, 0.75, 0.8)
+				elif v == 2 or v == 7:
+					col = Color(0.5, 0.46, 0.3, 0.8)
+				elif v == 5:
+					col = Color(0, 0, 0, 0.9)
+				elif v == 6:
+					continue
+				mm_img.set_pixel(i, j, col)
+		for o in lv.L.objs:
+			var ox: int = int(o.x) - c.x + MW / 2
+			var oy: int = int(o.y) - c.y + MH / 2
+			if ox < 0 or oy < 0 or ox >= MW or oy >= MH:
+				continue
+			var seen: bool = lv.explored[int(o.y) * lv.w + int(o.x)] == 1 or (int(o.y) + 1 < lv.h and lv.explored[(int(o.y) + 1) * lv.w + int(o.x)] == 1)
+			if not seen:
+				continue
+			if o.k == "exit" and not o.get("hidden", false):
+				mm_img.set_pixel(ox, oy, Color(0.2, 1, 0.4))
+			elif o.k == "phone":
+				mm_img.set_pixel(ox, oy, Color(0.4, 0.7, 1))
+		mm_tex.update(mm_img)
+	var r := Rect2(W - 100, 48, MW * 2, MH * 2)
+	draw_texture_rect(mm_tex, r, false)
+	draw_rect(r, Color(1, 1, 1, 0.3), false, 1.0)
+	draw_circle(r.get_center() + Vector2(1, 1), 2, RED)
+	var fw := Vector2.from_angle(pl.aim)
+	draw_line(r.get_center() + Vector2(1, 1), r.get_center() + Vector2(1, 1) + fw * 6, Color(1, 1, 0.6, 0.7), 1.0)
 
 
 func _scare(k: String, a: float) -> void:
@@ -1304,12 +1395,12 @@ func _touch_hud() -> void:
 		draw_arc(p, r, 0, TAU, 24, Color(1, 1, 1, 0.4), 1.5)
 		var hl: bool = k == "use" and G.play.player.prompt != ""
 		Art.text(self, p + Vector2(0, 3), str(btns[k][1]), 8 if not big else 9, YEL if hl else Color(1, 1, 1, 0.8), 1)
-	touch_buttons["pause"] = Rect2(W - 40, 40, 30, 22)
+	touch_buttons["pause"] = Rect2(W - 40, 114, 30, 22)
 	draw_rect(touch_buttons["pause"], Color(0, 0, 0, 0.35))
-	Art.text(self, Vector2(W - 25, 55), "II", 10, Color.WHITE, 1)
-	touch_buttons["map"] = Rect2(W - 76, 40, 30, 22)
+	Art.text(self, Vector2(W - 25, 129), "II", 10, Color.WHITE, 1)
+	touch_buttons["map"] = Rect2(W - 76, 114, 30, 22)
 	draw_rect(touch_buttons["map"], Color(0, 0, 0, 0.35))
-	Art.text(self, Vector2(W - 61, 55), "MAP", 8, Color.WHITE, 1)
+	Art.text(self, Vector2(W - 61, 129), "MAP", 8, Color.WHITE, 1)
 	var slots := G.pack_slots()
 	var sw := 26.0
 	touch_buttons["slots"] = Rect2(W / 2 - slots * sw / 2, H - 34, slots * sw, sw)

@@ -73,14 +73,23 @@ func filmable() -> bool:
 
 
 func talkable() -> bool:
-	return (kind == "wanderer" or kind == "wanderer_mimic") and state == "idle"
+	return ((kind == "wanderer" or kind == "wanderer_mimic") and state == "idle") or kind == "kitten"
 
 
 func talk_prompt() -> String:
+	if kind == "kitten":
+		return "Pet the kitten"
 	return "Trade with the Wanderer"
 
 
 func talk() -> void:
+	if kind == "kitten":
+		if hit_cd <= 0.0:
+			hit_cd = 4.0
+			G.run.sanity = minf(100.0, float(G.run.sanity) + 15.0)
+			say("purr~")
+		Sfx.play_at("meow", position, randf_range(0.9, 1.2))
+		return
 	if kind == "wanderer":
 		G.ui.open_trade(self)
 	elif kind == "wanderer_mimic":
@@ -173,6 +182,17 @@ func _chase(to: Vector2, spd: float, delta: float) -> void:
 	if path.size() <= 1 and lvl.los(position, to):
 		nxt = to
 	_step_to(nxt, spd, delta)
+
+
+var step_acc := 0.0
+
+
+## Footsteps you can hear (quietly, from where it is).
+func _steps(every: float, vol: float, delta: float) -> void:
+	step_acc += delta
+	if step_acc >= every and dist() < 260.0:
+		step_acc = 0.0
+		Sfx.play_at("step", position, 0.75, vol)
 
 
 func _wander(spd: float, delta: float) -> void:
@@ -271,6 +291,7 @@ func _process(delta: float) -> void:
 		"nightmare": _nightmare(delta)
 		"deep_end": _deep_end(delta)
 		"contractor": _contractor(delta)
+		"kitten": _kitten(delta)
 
 
 func _stalker(delta: float) -> void:
@@ -285,6 +306,7 @@ func _stalker(delta: float) -> void:
 	seen_t = 0.0
 	if dist() < 420.0 and not pl.is_hidden():
 		_chase(pl.position, 98.0, delta)
+		_steps(0.33, 0.55, delta)
 		if _touch(28.0, 1.5, true):
 			state = "retreat"
 			st = 6.0
@@ -381,6 +403,7 @@ func _party(delta: float) -> void:
 				Sfx.play_at("party", position)
 		"approach":
 			_chase(pl.position, 64.0, delta)
+			_steps(0.4, 0.5, delta)
 			if dist() < 26.0:
 				seen_t += delta
 				if seen_t > 1.4:
@@ -458,6 +481,7 @@ func _player_mimic(delta: float) -> void:
 				say(["hey! over here!", "is that TRC?", "i found an exit", "wait up"][randi() % 4])
 		"hunt":
 			_chase(pl.position, 104.0, delta)
+			_steps(0.25, 0.8, delta)
 			if _touch(30.0, 1.5, true) or st <= 0.0 or pl.is_hidden():
 				state = "idle"
 				st = 4.0
@@ -540,6 +564,7 @@ func _flicker(delta: float) -> void:
 func _mannequin(delta: float) -> void:
 	if lvl.flicker_burst > 0.0 and not pl.is_hidden() and dist() < 260.0:
 		_chase(pl.position, 150.0, delta)
+		_steps(0.18, 0.7, delta)
 		_touch(25.0, 1.5, true)
 	elif lvl.flicker_burst <= 0.0 and not player_sees() and dist() < 160.0 and randf() < 0.5:
 		# tiny creep when nobody's looking
@@ -575,6 +600,7 @@ func _monitor(delta: float) -> void:
 				st = 6.0
 				goal = pl.position
 			_chase(goal, 108.0, delta)
+			_steps(0.28, 0.8, delta)
 			if _touch(30.0, 1.6, true):
 				state = "patrol"
 				st = 3.0
@@ -673,6 +699,15 @@ func damage_boss(amount: float) -> void:
 		gone = true
 		G.play.boss_beaten()
 		queue_free()
+
+
+func _kitten(delta: float) -> void:
+	if dist() < 70.0 and dist() > 18.0:
+		_chase(pl.position, 50.0, delta)
+	elif dist() >= 70.0:
+		_wander(30.0, delta)
+	if randf() < delta * 0.08 and dist() < 200.0:
+		Sfx.play_at("meow", position, randf_range(0.9, 1.3), 0.6)
 
 
 func _contractor(delta: float) -> void:
@@ -797,6 +832,16 @@ func _draw() -> void:
 			for s in [1, -1]:
 				for k in 3:
 					draw_line(side * 3 * s + fw * (k * 3 - 3), side * 9 * s + fw * (k * 3 - 3 + lg * s), Color("8a9a82"), 1.0)
+		"kitten":
+			var fw := Vector2.from_angle(dir)
+			var side := Vector2(-fw.y, fw.x)
+			var c: Color = [Color("f0a050"), Color("303030"), Color("e8e8e8"), Color("a07050")][int(abs(home.x + home.y)) % 4]
+			draw_circle(Vector2(1, 2), 4, Color(0, 0, 0, 0.3))
+			draw_circle(-fw * 2, 3.5, c)
+			draw_circle(fw * 2.5, 2.8, c)
+			draw_colored_polygon(PackedVector2Array([fw * 3.5 + side * 2.6, fw * 5.5 + side * 2.0, fw * 3.0 + side * 0.8]), c)
+			draw_colored_polygon(PackedVector2Array([fw * 3.5 - side * 2.6, fw * 5.5 - side * 2.0, fw * 3.0 - side * 0.8]), c)
+			draw_line(-fw * 5, -fw * 8 + side * sin(t * 4.0) * 2.0, c, 1.2)
 		"nightmare":
 			for i in 6:
 				draw_circle(Vector2(sin(t * 5.0 + i) * 4, cos(t * 4.0 + i * 2) * 4), 10 - i, Color(0.02, 0.02, 0.06, 0.45))

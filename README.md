@@ -45,6 +45,8 @@ After your first extraction, some nights a **Nightmare** follows you home. Survi
 | **?** | Drained | Under the Grand Natatorium. The deep end is not empty. (boss) |
 | **!** | Run | One long red corridor. RUN. |
 | **∞** | THE THRESHOLD | A causeway across a sunset sea. At the end, the Door. |
+| **6** | Lights Out | No lights. There never were. (secret: noclip and you might land here) |
+| **974** | Kitty | Pastel walls, soft carpet, cats. (secret: look for a pink EXIT sign) |
 
 ## Entities
 
@@ -56,7 +58,8 @@ Stalker · Smiler · Hound · Lurker · Party Guest · Hollow · Wanderer · Fac
 - **Night Shift**: endless random levels that keep getting harder.
 - **Daily Deployment**: everyone gets the same levels today.
 - **TRC Bulletin**: a daily bonus contract that pays double.
-- 22 commendations, Easy / Normal / Hardcore, sanity and hallucinations, blackouts, hiding, sitting, noclipping, Wanderers to trade with, lost contractors to rescue.
+- 25 commendations, Easy / Normal / Hardcore, sanity and hallucinations, blackouts, hiding, sitting, noclipping, Wanderers to trade with, lost contractors to rescue.
+- Minimap, full map, and a bodycam photo button (F12) that saves a still with the overlay burned in.
 - Bodycam look: REC overlay, timestamp, scanlines, static, camera shake. Every effect can be turned off in Settings.
 - Keyboard + mouse, gamepad, and touch controls.
 
@@ -74,6 +77,7 @@ Stalker · Smiler · Hound · Lurker · Party Guest · Hollow · Wanderer · Fac
 | Space | shove |
 | 1-8 | items |
 | Tab / M | map |
+| F12 | bodycam photo |
 | Esc | pause |
 
 ## Building

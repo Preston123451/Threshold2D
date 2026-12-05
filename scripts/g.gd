@@ -2,7 +2,7 @@ extends Node
 ## Game data (levels, items, entities, tapes, ranks), the career save, settings, and the
 ## current deployment ("run").
 
-const VERSION := "1.0.0"
+const VERSION := "1.1.0"
 const SAVE_PATH := "user://threshold_save.json"
 const BACKUP_PATH := "user://threshold_save.bak.json"
 const TEST_SAVE := "user://TEST_ONLY_save.json"
@@ -81,6 +81,14 @@ const LEVELS := [
 		"amb": 0.03, "fix": 0.5, "dark": Color(0.01, 0.01, 0.04), "tint": Color(0.7, 0.75, 1.0),
 		"ents": {"nightmare": 1},
 		"blurb": "3:12 AM. Something followed you home.", "sound": "home", "phone": false},
+	{"key": "dark", "num": "6", "name": "Lights Out", "gen": "lightsout", "w": 78, "h": 78, "pay": 160,
+		"amb": 0.0, "fix": 0.0, "dark": Color(0.0, 0.0, 0.0), "tint": Color(1, 1, 1),
+		"ents": {"smiler": 4, "specimen": 2, "flicker": 1, "crawler": 1},
+		"blurb": "There are no lights here. There never were. Watch your battery.", "sound": "wind", "phone": true},
+	{"key": "kitty", "num": "974", "name": "Kitty", "gen": "kitty", "w": 60, "h": 50, "pay": 60,
+		"amb": 0.75, "fix": 0.6, "dark": Color(0.2, 0.08, 0.15), "tint": Color(1.0, 0.85, 0.95),
+		"ents": {"kitten": 8},
+		"blurb": "Pastel walls. Soft carpet. Cats. You're safe here. Probably.", "sound": "end", "phone": true},
 ]
 const ORDER := 12          # LEVELS[0..11] are the normal descent
 const L_POOL := 9
@@ -88,6 +96,8 @@ const L_RUN := 10
 const L_END := 11
 const L_DRAINED := 12
 const L_HOME := 13
+const L_DARK := 14
+const L_KITTY := 15
 
 # ------------------------------------------------------------------ entities
 const ENTS := {
@@ -133,6 +143,8 @@ const ENTS := {
 		"info": "What followed you home.", "tip": "Survive until dawn, or shove it until it breaks. A Dreamcatcher keeps it away."},
 	"deep_end": {"name": "The Deep End", "pay": 400, "col": Color("102830"),
 		"info": "Something enormous at the bottom of the drained pool.", "tip": "Stun it with your flashlight, then turn on the pumps to refill the pool."},
+	"kitten": {"name": "Kitten", "pay": 20, "col": Color("f0c8a0"),
+		"info": "A cat. In the Backrooms. It seems happy to see you.", "tip": "Pet it (E). It calms you down."},
 	"contractor": {"name": "Lost Contractor", "pay": 0, "col": Color("e0a030"),
 		"info": "A TRC contractor who never made it back.", "tip": "Find them, then bring them to an Exit Door or an extraction phone."},
 }
@@ -221,7 +233,10 @@ const ACH := {
 	"nightmare": ["Sleep Is For The Weak", "Survive a Nightmare."],
 	"rich": ["Hazard Pay", "Have 2,000 chits at once."],
 	"site_lead": ["Site Lead", "Reach the rank of Site Lead."],
-	"no_light": ["Lights Out", "Finish a level without turning your flashlight on."],
+	"no_light": ["Dark Adapted", "Finish a level without turning your flashlight on."],
+	"lights_out": ["Lights Out", "Noclip into the level with no lights."],
+	"kitty": ["Good Kitty", "Find Level 974."],
+	"photo": ["Say Cheese", "Take a bodycam photo (F12 / P)."],
 	"noclip": ["Clipping", "Noclip through a wall."],
 	"night_shift": ["Graveyard Shift", "Reach depth 15 in Night Shift."],
 	"hide": ["Hide And Seek", "Lose a chaser by hiding."],
@@ -235,7 +250,7 @@ var ui: Node
 var mode := "title"        # title, hq, play, ...
 
 var settings := {"master": 0.8, "music": 0.6, "sfx": 0.8, "fullscreen": false, "bodycam": true, "filter": true,
-	"static": true, "shake": 1.0, "jumpscares": true, "touch": 0, "mobile": 0, "difficulty": 1, "aim": 0}
+	"static": true, "shake": 1.0, "jumpscares": true, "minimap": true, "touch": 0, "mobile": 0, "difficulty": 1, "aim": 0}
 var data := {}
 var run := {}
 
@@ -253,7 +268,7 @@ func _inputs() -> void:
 		"sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "interact": [KEY_E], "light": [KEY_F],
 		"film": [KEY_Q], "shove": [KEY_SPACE], "map": [KEY_TAB, KEY_M], "pause": [KEY_ESCAPE, KEY_P],
 		"accept": [KEY_ENTER, KEY_KP_ENTER, KEY_E, KEY_SPACE, KEY_Z], "back": [KEY_ESCAPE, KEY_BACKSPACE, KEY_X],
-		"fire": [],
+		"fire": [], "photo": [KEY_F12],
 	}
 	for i in 8:
 		keys["item%d" % (i + 1)] = [KEY_1 + i]

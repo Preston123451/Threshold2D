@@ -391,7 +391,7 @@ func _common(L: Dictionary) -> void:
 		var p := pick(0.08, 1.0)
 		obj("crate", p.x, p.y, {"mimic": i >= n_crates, "open": false})
 	# loose items
-	var pool := ["almond", "almond", "battery", "battery", "battery", "medkit", "flare", "noise", "pills", "salvage", "salvage"]
+	var pool := ["almond", "almond", "battery", "battery", "battery", "medkit", "flare", "noise", "pills", "salvage", "salvage", "glowstick", "flashbulb"]
 	for i in 4 + r.randi_range(0, 3):
 		var p := pick(0.1, 1.0)
 		obj("item", p.x, p.y, {"id": pool[r.randi() % pool.size()]})
@@ -1186,10 +1186,10 @@ func _lightsout() -> void:
 		drect(r.randi_range(1, w - 4), r.randi_range(1, h - 4), r.randi_range(1, 3), r.randi_range(1, 3), 1)
 	spawn = Vector2i(w / 2, h / 2)
 	rect(spawn.x - 1, spawn.y - 1, 3, 3, FLOOR)
-	for i in 6:
+	for i in 8:
 		var p := Vector2i(r.randi_range(3, w - 4), r.randi_range(3, h - 4))
 		if at(p.x, p.y) == FLOOR:
-			obj("item", p.x, p.y, {"id": "battery"})
+			obj("item", p.x, p.y, {"id": "battery" if i % 2 == 0 else "glowstick"})
 
 
 func _rooms_base() -> void:

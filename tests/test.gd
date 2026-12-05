@@ -28,6 +28,8 @@ func _ready() -> void:
 		_data_tests()
 	if only == "" or only == "play":
 		await _play_tests()
+	if only == "bot":
+		await _bot_tests()
 	print("TESTS: %d passed, %d failed" % [passes, fails])
 	G.delete_test_save()
 	get_tree().quit(1 if fails > 0 else 0)
@@ -155,6 +157,12 @@ func _play_tests() -> void:
 	ok(play.flares.size() == 1, "flare lit")
 	play.use_item(1)
 	ok(play.lures.size() == 1, "noise maker thrown")
+	G.run.inv.append({"id": "glowstick", "n": 2})
+	G.run.inv.append({"id": "flashbulb", "n": 1})
+	play.use_item(G.run.inv.size() - 2)
+	ok(play.glows.size() == 1, "glowstick dropped")
+	play.use_item(G.run.inv.size() - 1)
+	ok(play.bulb_t > 0.0, "flashbulb fired")
 	Input.action_press("film")
 	await _frames(30)
 	Input.action_release("film")
@@ -260,3 +268,71 @@ func _play_tests() -> void:
 	G.ui.go("gear", false)
 	G.ui._activate(1)
 	ok(G.gear("cell") == 1, "buy a battery upgrade")
+
+
+## A bot walks from the spawn to a real exit on every level, with real collision.
+func _bot_tests() -> void:
+	G.new_data()
+	G.new_run("career")
+	G.main._enter(0)
+	await _frames(2)
+	var play: Node = G.play
+	Engine.time_scale = 4.0
+	for li in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15]:
+		for attempt in 2:
+			G.run.seed = 1000 + li * 17 + attempt * 101
+			play.start_level(li)
+			await _frames(2)
+			play.arrival_lock = 9999.0
+			for e in play.ents:
+				e.set_process(false)
+			var lv: Node2D = play.lvl
+			var goal := Vector2.ZERO
+			var best := 1e9
+			for o in lv.L.objs:
+				if o.k == "exit" and not o.mimic and not o.get("kitty", false) and not o.get("hidden", false):
+					var front: Vector2 = lv.center(Vector2i(int(o.x), int(o.y) + 1))
+					if o.get("side", false):
+						front = lv.center(Vector2i(int(o.x) - 1, int(o.y)))
+					var pth: Array = lv.path(play.player.position, front)
+					if pth.size() > 0 and pth.size() < best:
+						best = pth.size()
+						goal = front
+			if goal == Vector2.ZERO:
+				ok(li == 12, "bot: level %s has a path to an exit" % G.LEVELS[li].key)
+				continue
+			var route: Array = lv.path(play.player.position, goal)
+			var frames := 0
+			var stuck := 0
+			var last: Vector2 = play.player.position
+			while frames < 6000 and play.player.position.distance_to(goal) > 10.0:
+				frames += 1
+				while route.size() > 1 and play.player.position.distance_to(route[0]) < 6.0:
+					route.pop_front()
+				var d: Vector2 = (route[0] if route.size() > 0 else goal) - play.player.position
+				for a in ["left", "right", "up", "down"]:
+					Input.action_release(a)
+				if d.x > 2.0:
+					Input.action_press("right")
+				elif d.x < -2.0:
+					Input.action_press("left")
+				if d.y > 2.0:
+					Input.action_press("down")
+				elif d.y < -2.0:
+					Input.action_press("up")
+				G.run.hp = 100.0
+				G.run.sanity = 100.0
+				await get_tree().process_frame
+				if play.level_i != li:
+					break
+				if frames % 60 == 0:
+					if play.player.position.distance_to(last) < 4.0:
+						stuck += 1
+						route = lv.path(play.player.position, goal)
+					last = play.player.position
+			for a in ["left", "right", "up", "down"]:
+				Input.action_release(a)
+			var made: bool = play.player.position.distance_to(goal) <= 10.0 or play.level_i != li
+			ok(made, "bot: walked to the exit on %s (seed %d, %d frames, stuck %d)" % [G.LEVELS[li].key, G.run.seed, frames, stuck])
+			print("bot %-8s seed %d: %s in %d frames (%.0f s game time)" % [G.LEVELS[li].key, G.run.seed, "OK" if made else "FAILED", frames, frames * 4.0 / 60.0])
+	Engine.time_scale = 1.0

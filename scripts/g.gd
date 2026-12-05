@@ -2,7 +2,7 @@ extends Node
 ## Game data (levels, items, entities, tapes, ranks), the career save, settings, and the
 ## current deployment ("run").
 
-const VERSION := "1.1.0"
+const VERSION := "1.2.0"
 const SAVE_PATH := "user://threshold_save.json"
 const BACKUP_PATH := "user://threshold_save.bak.json"
 const TEST_SAVE := "user://TEST_ONLY_save.json"
@@ -156,6 +156,8 @@ const ITEMS := {
 	"battery": {"name": "Battery", "price": 12, "rank": 0, "stack": 4, "desc": "Refills half your flashlight/camera battery."},
 	"medkit": {"name": "Med Kit", "price": 30, "rank": 0, "stack": 2, "desc": "+50 health."},
 	"flare": {"name": "Flare", "price": 20, "rank": 0, "stack": 3, "desc": "Lights an area for 30s. Smilers and Flickers hate it."},
+	"glowstick": {"name": "Glowstick", "price": 8, "rank": 0, "stack": 5, "desc": "Drop it to mark your way. Glows green until you leave the level."},
+	"flashbulb": {"name": "Flashbulb", "price": 35, "rank": 1, "stack": 2, "desc": "A blinding camera flash. Stuns most things in front of you for a few seconds."},
 	"pills": {"name": "Calm Pills", "price": 25, "rank": 1, "stack": 2, "desc": "Your sanity can't drop for 45 seconds."},
 	"noise": {"name": "Noise Maker", "price": 25, "rank": 1, "stack": 3, "desc": "Thrown ahead of you. Hounds and the Hall Monitor go check it out."},
 	"locator": {"name": "TRC Locator", "price": 45, "rank": 2, "stack": 2, "desc": "Points to the nearest Exit Door for 25s. It can't tell a Door Mimic from a door."},
@@ -164,7 +166,7 @@ const ITEMS := {
 	"golden": {"name": "Golden Almond Water", "price": 220, "rank": 4, "stack": 1, "desc": "Full health and sanity. If you'd die while carrying it, it saves you."},
 	"dreamcatcher": {"name": "Dreamcatcher", "price": 70, "rank": 1, "stack": 1, "desc": "Hang it at home (it works from storage): the next Nightmare can't find you."},
 }
-const SHOP_ORDER := ["almond", "battery", "medkit", "flare", "pills", "noise", "dreamcatcher", "locator", "beacon", "noclip", "golden"]
+const SHOP_ORDER := ["almond", "battery", "medkit", "glowstick", "flare", "flashbulb", "pills", "noise", "dreamcatcher", "locator", "beacon", "noclip", "golden"]
 
 ## Permanent gear. cost[i] = price of tier i+1; rank[i] = rank needed.
 const GEAR := {
@@ -307,7 +309,7 @@ func new_data() -> void:
 		"stats": {"deploys": 0, "deaths": 0, "extractions": 0, "deepest": 0, "escapes": 0, "door_films": 0,
 			"earned": 0, "time": 0.0, "nightmares": 0, "rescues": 0, "night_best": 0},
 		"ach": {}, "contract": {}, "offers": [], "run": {}, "intro": false,
-		"haunted": false, "dreamcatcher": false, "daily": {"date": "", "best": 0}, "bulletin_day": "",
+		"haunted": false, "dreamcatcher": false, "hints": {}, "daily": {"date": "", "best": 0}, "bulletin_day": "",
 	}
 	for k in GEAR:
 		data.gear[k] = 0
@@ -399,6 +401,19 @@ func filmable_count() -> int:
 
 func tapes_found() -> int:
 	return (data.tapes as Array).size()
+
+
+## One-time tips for new players.
+func hint(id: String, text: String) -> void:
+	if (data.hints as Dictionary).has(id) or test_mode and not ui:
+		return
+	data.hints[id] = true
+	if ui:
+		if ui.touch_on():
+			for pair in [["RIGHT-CLICK (or Q / CAM)", "CAM"], ["(E)", "(USE)"], ["(CTRL)", "(SNEAK)"], ["(F)", "(LIGHT)"], ["(number keys)", "(tap it)"]]:
+				text = text.replace(pair[0], pair[1])
+		ui.toast(text, Color("a0e0ff"))
+		ui.toasts.back().t = 7.0
 
 
 func award(id: String) -> void:

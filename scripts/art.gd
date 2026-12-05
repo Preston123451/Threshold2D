@@ -109,6 +109,14 @@ func item(ci: CanvasItem, id: String, c: Vector2, s: float = 1.0) -> void:
 			ci.draw_line(c + Vector2(3, -5) * s, c + Vector2(-3, 1) * s, Color("e8d8b0"), 0.8)
 			ci.draw_line(c + Vector2(-2, 2) * s, c + Vector2(-3, 6) * s, Color("a08060"), 1.0)
 			ci.draw_line(c + Vector2(2, 2) * s, c + Vector2(3, 6) * s, Color("a08060"), 1.0)
+		"glowstick":
+			ci.draw_circle(c, 5 * s, Color(0.3, 1, 0.4, 0.25))
+			ci.draw_line(c + Vector2(-3, 4) * s, c + Vector2(3, -4) * s, Color("60ff80"), 2.5 * s)
+			ci.draw_line(c + Vector2(-3, 4) * s, c + Vector2(-2, 2.5) * s, Color("208040"), 2.5 * s)
+		"flashbulb":
+			ci.draw_rect(Rect2(c + Vector2(-5, -2) * s, Vector2(10, 7) * s), Color("2a2a2a"))
+			ci.draw_rect(Rect2(c + Vector2(-3, -6) * s, Vector2(6, 4) * s), Color("e8e8f0"))
+			ci.draw_circle(c + Vector2(0, -4) * s, 1.5 * s, Color.WHITE)
 		"tape":
 			ci.draw_rect(Rect2(c + Vector2(-6, -4) * s, Vector2(12, 8) * s), Color("181818"))
 			ci.draw_rect(Rect2(c + Vector2(-4, -2) * s, Vector2(8, 3) * s), Color("e8e0d0"))

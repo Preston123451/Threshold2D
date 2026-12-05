@@ -99,6 +99,7 @@ func back() -> void:
 
 
 var closed_frame := -1
+var _stick_last := 0
 
 
 func close() -> void:
@@ -549,6 +550,15 @@ func _input(ev: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_dismiss()
 		return
+	if ev is InputEventJoypadMotion:
+		# sticks send a stream of events: only step once per push, with a slow repeat
+		var now := Time.get_ticks_msec()
+		if absf(ev.axis_value) < 0.5:
+			_stick_last = 0
+			return
+		if now - _stick_last < 220:
+			return
+		_stick_last = now
 	if ev.is_action_pressed("up", true):
 		_move_sel(-1)
 	elif ev.is_action_pressed("down", true):
@@ -736,13 +746,16 @@ func _draw() -> void:
 
 
 func _d_toasts() -> void:
-	var y := 40.0 if screen == "hud" else 14.0
+	var y := 78.0 if screen == "hud" else 14.0
 	for ts in toasts:
 		var a := clampf(float(ts.t), 0.0, 1.0)
-		var tw := Art.width(ts.s, 10) + 16
-		draw_rect(Rect2(W / 2 - tw / 2, y - 11, tw, 15), Color(0, 0, 0, 0.6 * a))
-		Art.text(self, Vector2(W / 2, y), ts.s, 10, Color(ts.c.r, ts.c.g, ts.c.b, a), 1)
-		y += 17
+		var lines: Array = Art.wrap(ts.s, 440, 10)
+		for line in lines:
+			var tw := Art.width(line, 10) + 16
+			draw_rect(Rect2(W / 2 - tw / 2, y - 11, tw, 15), Color(0, 0, 0, 0.6 * a))
+			Art.text(self, Vector2(W / 2, y), line, 10, Color(ts.c.r, ts.c.g, ts.c.b, a), 1)
+			y += 15
+		y += 2
 
 
 func _scanlines(a: float) -> void:

@@ -1093,6 +1093,12 @@ func _draw_ceiling() -> void:
 		if v.has_point(p):
 			ceiling.draw_rect(Rect2(p + Vector2(1, 1), Vector2(14, 14)), Color(0.02, 0.02, 0.02, 0.92))
 			ceiling.draw_rect(Rect2(p + Vector2(1, 1), Vector2(14, 1)), Color(0.4, 0.4, 0.35, 0.6))
+			# something up there is looking back
+			if o.get("live", false) and G.play and G.play.player and G.play.player.position.distance_to(p + Vector2(8, 8)) < 70.0 and float(o.get("cd", 0.0)) <= 0.0:
+				var blink := fmod(t * 0.7 + float(o.x), 3.0) < 2.85
+				if blink:
+					ceiling.draw_circle(p + Vector2(5.5, 8), 0.9, Color(0.9, 0.9, 0.8, 0.8))
+					ceiling.draw_circle(p + Vector2(10.5, 8), 0.9, Color(0.9, 0.9, 0.8, 0.8))
 
 
 ## Things that glow in the dark: EXIT signs, phones, the Door.

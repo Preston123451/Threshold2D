@@ -17,6 +17,8 @@ var level_i := 0
 var noises: Array = []
 var flares: Array = []          # {p, t}
 var lures: Array = []           # noise makers {p, t}
+var glows: Array = []           # dropped glowsticks
+var bulb_t := 0.0
 var phantoms: Array = []        # hallucinations {p, t, kind}
 var shake := 0.0
 var t := 0.0
@@ -101,6 +103,7 @@ func start_level(i: int) -> void:
 	noises = []
 	flares = []
 	lures = []
+	glows = []
 	phantoms = []
 	film_targets = {}
 	phone_obj = {}
@@ -281,6 +284,7 @@ func _process(delta: float) -> void:
 		dead_t += delta
 		return
 	arrival_lock = maxf(0.0, arrival_lock - delta)
+	bulb_t = maxf(0.0, bulb_t - delta)
 	title_t = maxf(0.0, title_t - delta)
 	scare_t = maxf(0.0, scare_t - delta)
 	whisper_t = maxf(0.0, whisper_t - delta)
@@ -302,6 +306,8 @@ func _process(delta: float) -> void:
 	_halluc(delta)
 	_phone(delta)
 	_survey()
+	if fmod(t, 0.5) < delta:
+		_hints()
 	if level_i == G.L_HOME:
 		_home(delta)
 	if level_key() == "drained" and boss != null and is_instance_valid(boss):
@@ -349,6 +355,10 @@ func _update_lights() -> void:
 		var weak := 1.0 if b > 15.0 else (0.45 + 0.55 * b / 15.0) * (0.6 + 0.4 * absf(sin(t * 17.0)))
 		lights.append({"p": player.position, "r": player.flash_range(), "i": 1.2 * weak, "cone": player.flash_cone(), "dir": player.aim})
 	lights.append({"p": player.position, "r": 40.0, "i": 0.3})
+	for gs in glows:
+		lights.append({"p": gs, "r": 52.0, "i": 0.5})
+	if bulb_t > 0.0:
+		lights.append({"p": player.position, "r": 170.0, "i": bulb_t * 8.0, "cone": 0.8, "dir": player.aim})
 	for f in flares:
 		lights.append({"p": f.p, "r": 120.0, "i": 0.95 * clampf(f.t / 3.0, 0.2, 1.0) * (0.9 + 0.1 * sin(t * 30.0))})
 	for e in ents:
@@ -529,6 +539,47 @@ func _filmed(kind: String, p: Vector2) -> void:
 	if G.filmed_kinds() >= G.filmable_count():
 		G.award("film_all")
 	G.check_contract()
+
+
+func _hints() -> void:
+	for e in ents:
+		if e.position.distance_to(player.position) > 220.0:
+			continue
+		if e.kind in ["wanderer", "kitten", "contractor"]:
+			if e.kind == "wanderer" and e.player_sees():
+				G.hint("wanderer", "A Wanderer. Friendly ones trade (E). Check that its lantern actually lights the room.")
+			continue
+		if e.kind == "camera_man":
+			continue
+		if e.player_sees():
+			G.hint("film", "Something's there. Hold RIGHT-CLICK (or Q / CAM) to film it. Footage = pay.")
+			if e.kind == "stalker":
+				G.hint("stalker", "Stalkers only move when you can't see them. Keep it in your light and back away.")
+			elif e.kind == "smiler":
+				G.hint("smiler", "Smilers hate light. Point your flashlight at it.")
+			elif e.kind == "hound":
+				G.hint("hound", "Hounds are blind but hear everything. Don't sprint. Sneak (CTRL).")
+			break
+	for o in lvl.L.objs:
+		var p: Vector2 = lvl.center(Vector2i(int(o.x), int(o.y)))
+		if p.distance_to(player.position) > 150.0 or lvl.light_at(p + Vector2(0, 16)) < 0.25:
+			continue
+		match str(o.k):
+			"phone":
+				G.hint("phone", "A payphone. Answer it (E) to call extraction and cash out. Or keep going deeper for more pay.")
+			"exit":
+				if not o.get("hidden", false):
+					G.hint("exit", "An Exit Door: it takes you one level deeper. If its sign pulses like a heartbeat, it's a mimic.")
+			"crate":
+				G.hint("crate", "Supply crate. Open it (E). Watch it for a second first: some of them breathe.")
+			"chair":
+				G.hint("chair", "Sitting down (E) calms your nerves. Low sanity makes you see things.")
+			"hide":
+				G.hint("hide", "You can hide in there (E). Chasers lose track of you.")
+	if float(G.run.battery) < 25.0:
+		G.hint("battery", "Battery's getting low. Use a Battery from your pack (number keys), or turn the light off (F) in lit areas.")
+	if float(G.run.sanity) < 45.0:
+		G.hint("sanity", "Your sanity is slipping. Light, chairs and Almond Water bring it back.")
 
 
 # ================================================================== world events
@@ -719,7 +770,7 @@ func use_obj(o: Dictionary) -> void:
 			Sfx.play("crate")
 			var roll := randf()
 			if roll < 0.55:
-				_gain(["almond", "battery", "battery", "flare", "medkit", "noise", "pills", "almond"][randi() % 8])
+				_gain(["almond", "battery", "battery", "flare", "medkit", "noise", "pills", "almond", "glowstick", "glowstick", "flashbulb"][randi() % 11])
 			elif roll < 0.85:
 				_gain("salvage")
 			else:
@@ -863,6 +914,11 @@ func use_item(i: int) -> void:
 				p = q
 			lures.append({"p": p, "t": 8.0})
 			Sfx.play("shove")
+		"glowstick":
+			glows.append(player.position + Vector2.from_angle(player.aim) * 6.0)
+			Sfx.play("click", 0.6)
+		"flashbulb":
+			_flashbulb()
 		"locator":
 			player.locator_t = 25.0
 			Sfx.play("beep", 0.8)
@@ -883,6 +939,33 @@ func use_item(i: int) -> void:
 			G.ui.toast("Hang this at home. (It works from your HQ storage.)", Color("c0c0e0"))
 			return
 	_take(i)
+
+
+func _flashbulb() -> void:
+	bulb_t = 0.18
+	Sfx.play("shutter", 0.8)
+	Sfx.play("zap")
+	G.ui.photo_flash = 0.12
+	var fw := Vector2.from_angle(player.aim)
+	for e in ents:
+		var d: Vector2 = e.position - player.position
+		if d.length() > 170.0 or (d.length() > 16.0 and fw.dot(d.normalized()) < 0.55) or not lvl.los(player.position, e.position):
+			continue
+		match e.kind:
+			"deep_end":
+				if e.state == "up":
+					e.state = "stunned"
+					e.st = 6.0
+			"hollow":
+				e.stun = 1.2
+			"smiler":
+				e.alpha = 0.0
+				e.teleport_away()
+			"wanderer", "contractor", "kitten":
+				pass
+			_:
+				e.stun = 3.5
+				e.vel = Vector2.ZERO
 
 
 func can_noclip() -> bool:
@@ -1082,6 +1165,8 @@ func _draw_fx() -> void:
 	for f in flares:
 		fx_layer.draw_circle(f.p, 3, Color(1, 0.3, 0.2))
 		fx_layer.draw_circle(f.p, 6 + sin(t * 30.0), Color(1, 0.5, 0.3, 0.3))
+	for gs in glows:
+		fx_layer.draw_line(gs + Vector2(-3, 2), gs + Vector2(3, -2), Color("60ff80"), 2.0)
 	for l in lures:
 		fx_layer.draw_circle(l.p, 3, Color("50b050"))
 		if fmod(l.t, 1.0) > 0.7:

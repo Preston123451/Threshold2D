@@ -59,6 +59,7 @@ Stalker · Smiler · Hound · Lurker · Party Guest · Hollow · Wanderer · Fac
 - **Daily Deployment**: everyone gets the same levels today.
 - **TRC Bulletin**: a daily bonus contract that pays double.
 - 25 commendations, Easy / Normal / Hardcore, sanity and hallucinations, blackouts, hiding, sitting, noclipping, Wanderers to trade with, lost contractors to rescue.
+- Items: Almond Water, batteries, med kits, glowsticks, flares, flashbulbs, Calm Pills, Noise Makers, the TRC Locator, Extraction Beacons, Noclip Charges, Golden Almond Water, Dreamcatchers.
 - Minimap, full map, and a bodycam photo button (F12) that saves a still with the overlay burned in.
 - Bodycam look: REC overlay, timestamp, scanlines, static, camera shake. Every effect can be turned off in Settings.
 - Keyboard + mouse, gamepad, and touch controls.

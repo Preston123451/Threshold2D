@@ -264,6 +264,7 @@ func _make_sounds() -> void:
 	b = _make(2.0); _tone(b, 0, 2.0, 220, 220, "sine", 0.2, 1); _tone(b, 0, 2.0, 277, 277, "sine", 0.15, 1); _tone(b, 0, 2.0, 330, 330, "sine", 0.15, 1); _tone(b, 0.5, 1.5, 440, 440, "sine", 0.12, 1.5); sounds["door_open"] = _wav(b, false)
 	b = _make(0.6); _tone(b, 0, 0.6, 200, 100, "tri", 0.3, 3); _lnoise(b, 0, 0.3, 0.3, 0.3, 4); sounds["thump"] = _wav(b, false)
 	b = _make(0.3); _tone(b, 0, 0.3, 300, 900, "sine", 0.25, 3); sounds["sit"] = _wav(b, false)
+	b = _make(0.5); _tone(b, 0, 0.5, 4000, 900, "sine", 0.2, 4); _lnoise(b, 0, 0.3, 0.3, 0.9, 6); sounds["zap"] = _wav(b, false)
 	b = _make(0.45); _tone(b, 0, 0.45, 700, 520, "tri", 0.25, 1.5, 300); _tone(b, 0.05, 0.35, 1050, 800, "sine", 0.12, 2, 300); sounds["meow"] = _wav(b, false)
 	# loops (short ones made right away; the long ambiences are built in the background)
 	b = _make(1.0); _lnoise(b, 0, 1.0, 0.25, 0.85, 0)
